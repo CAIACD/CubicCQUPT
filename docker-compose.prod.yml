@@ -22,7 +22,7 @@ services:
     volumes:
       - backend_data:/app/data
       - backend_uploads:/app/uploads
-    command: sh -c "python -c \"from app.database import engine, Base; from app.models import *; Base.metadata.create_all(bind=engine); from app.seed import seed_all; seed_all()\" && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    command: sh -c "python -c \"from app.database import engine, Base; from app.models import *; Base.metadata.create_all(bind=engine); from app.seed import seed_all; seed_all()\" && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
     restart: unless-stopped
 
   frontend:
