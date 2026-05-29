@@ -1,0 +1,79 @@
+/* ============================================================
+   CubicCQ Frontend — 全局样式
+   Tailwind CSS 导入 + 极简白全局定义
+============================================================ */
+
+/* Tailwind 基础层 */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 全局重置 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family:
+    'Noto Sans SC',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  background-color: #000;
+  color: #fff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+/* 深色背景滚轮（首页全景模式，默认全局） */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+/* 毛玻璃效果通用类 */
+.glass {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* 文字阴影（在全景图上可读性增强） */
+.text-shadow {
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* 管理后台弹窗统一样式 */
+.clean-dialog .el-dialog {
+  border-radius: 16px !important;
+  border: none !important;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.08) !important;
+}
+.clean-dialog .el-dialog__header { padding: 24px 24px 0; border-bottom: none; }
+.clean-dialog .el-dialog__body { padding: 20px 24px; }
+.clean-dialog .el-dialog__footer { padding: 0 24px 20px; border-top: none; }
+.clean-dialog .el-dialog__headerbtn { top: 20px; right: 20px; }

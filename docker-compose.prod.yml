@@ -1,0 +1,41 @@
+# ============================================================
+# CubicCQUPT (方块重邮) — 生产环境 Docker Compose
+# 使用方式:
+#   1. 先运行 setup.sh 交互式配置
+#   2. docker compose -f docker-compose.prod.yml up -d
+# ============================================================
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cubiccq-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@cubiccq.com}
+    volumes:
+      - backend_data:/app/data
+      - backend_uploads:/app/uploads
+    command: sh -c "python -c \"from app.database import engine, Base; from app.models import *; Base.metadata.create_all(bind=engine); from app.seed import seed_all; seed_all()\" && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: cubiccq-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  backend_data:
+  backend_uploads:

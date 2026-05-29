@@ -1,0 +1,8 @@
+# 排除开发环境文件，生产环境由 Docker volume 管理
+data/
+uploads/
+__pycache__/
+venv/
+*.pyc
+*.db
+.env
