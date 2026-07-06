@@ -52,17 +52,18 @@ onMounted(async () => {
 
 <template>
   <footer
-    class="py-1 text-center text-xs leading-5 footer-bar"
+    class="py-1 footer-bar text-xs flex flex-wrap justify-center items-center gap-x-4 gap-y-1"
     :class="fixed || dark ? 'fixed bottom-0 left-0 right-0 z-30 text-white/50' : 'relative text-gray-400 bg-white'
   ">
-    <span class="inline-block mx-2">© 2026 CubicCQUPT 方块重邮</span>
+    <span>© 2026 CubicCQUPT 方块重邮</span>
     <template v-if="beianIcp">
-      <span class="inline-block mx-2">|</span>
       <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" class="hover:underline">{{ beianIcp }}</a>
     </template>
     <template v-if="beianPolice && beianPoliceUrl">
-      <span class="inline-block mx-2">|</span>
-      <a :href="beianPoliceUrl" target="_blank" rel="noopener" class="hover:underline">{{ beianPolice }}</a>
+      <a :href="beianPoliceUrl" target="_blank" rel="noopener" class="hover:underline flex items-center gap-0.5">
+        <img src="/beian.png" class="w-3.5 h-4" alt="" />
+        {{ beianPolice }}
+      </a>
     </template>
   </footer>
 </template>
