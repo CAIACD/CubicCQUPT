@@ -32,10 +32,13 @@ email-validator==2.2.0
 # 配置
 pydantic>=2.9,<3
 pydantic-settings==2.16.3
-python-dotenv==1.0.1
+python-dotenv>=1.2.2
 
 # 内容清洗（HTML 白名单，防存储型 XSS）
 nh3==0.3.8
+
+# 图片处理（上传重编码，剥离 EXIF）
+Pillow==13.0.0
 
 # CORS
 # 已包含在 FastAPI 中

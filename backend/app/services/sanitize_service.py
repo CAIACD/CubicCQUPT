@@ -21,7 +21,8 @@ _ALLOWED_TAGS = {
 
 # 允许的属性：不含任何 on* 事件属性，不含 style（style 可被用于 UI 伪装）
 _ALLOWED_ATTRS = {
-    "a": {"href", "title", "rel", "target"},
+    # 注意：rel 由 link_rel 参数自动注入，不能再出现在这里（nh3 会报错）
+    "a": {"href", "title", "target"},
     "img": {"src", "alt", "title", "width", "height", "loading"},
     "th": {"colspan", "rowspan"},
     "td": {"colspan", "rowspan"},
