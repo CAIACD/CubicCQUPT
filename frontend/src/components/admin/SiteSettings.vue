@@ -86,7 +86,7 @@ async function saveConfig() {
         <template #header><span class="text-sm font-semibold text-gray-700">地图链接</span></template>
         <el-form label-position="top" class="max-w-lg">
           <el-form-item label="地图页面嵌入 URL">
-            <el-input v-model="config.map_url" placeholder="例：http://101.133.131.125:8100/#cqupt" clearable />
+            <el-input v-model="config.map_url" placeholder="例：https://map.example.com/#cqupt" clearable />
             <div class="text-xs text-gray-400 mt-1">地图页 iframe 指向的地址</div>
           </el-form-item>
         </el-form>
