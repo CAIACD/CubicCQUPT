@@ -62,3 +62,17 @@ docker-compose up -d
 - JWT 认证
 - 数据导出功能
 - Docker 部署
+
+## 安全
+
+部署前请阅读 [SECURITY.md](SECURITY.md)，其中说明了必做的配置项
+（`SECRET_KEY`、`ADMIN_PASSWORD`）与漏洞报告方式。
+
+```bash
+cp backend/.env.example backend/.env
+# 生成密钥： openssl rand -hex 32
+```
+
+## License
+
+[MIT](LICENSE) © 2026 CubicCQUPT (方块重邮) contributors

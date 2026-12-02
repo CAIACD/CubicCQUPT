@@ -11,12 +11,27 @@ from app.models.about import AboutContent
 from app.services.auth_service import hash_password
 
 import os
+import secrets
+import string
+
+
+def _generate_password(length: int = 20) -> str:
+    """生成随机强密码（仅在未提供 ADMIN_PASSWORD 时使用）"""
+    alphabet = string.ascii_letters + string.digits + "!@#%^&*-_=+"
+    return "".join(secrets.choice(alphabet) for _ in range(length))
+
 
 # 默认管理员配置（可通过环境变量覆盖）
 DEFAULT_ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-DEFAULT_ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
+# 安全要求：不再回落到 admin123 这类公开的默认密码。
+# 未显式提供 ADMIN_PASSWORD 时生成一次性随机密码并打印到日志，
+# 部署者只能从首次启动日志里取到它。
+_ENV_ADMIN_PASSWORD = (os.getenv("ADMIN_PASSWORD") or "").strip() or None
+DEFAULT_ADMIN_PASSWORD = _ENV_ADMIN_PASSWORD or _generate_password()
+DEFAULT_ADMIN_PASSWORD_IS_GENERATED = _ENV_ADMIN_PASSWORD is None
 DEFAULT_ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@cubiccq.com")
 DEFAULT_ADMIN_ROLE = "admin"
+
 
 
 def seed_admin_user():
@@ -55,6 +70,12 @@ def seed_admin_user():
         db.commit()
         db.refresh(admin)
         print(f"[Seed] 默认管理员用户已创建: {admin.username} (ID: {admin.id})")
+        if DEFAULT_ADMIN_PASSWORD_IS_GENERATED:
+            print("=" * 64)
+            print("[Seed] 未设置 ADMIN_PASSWORD，已生成一次性随机密码：")
+            print(f"[Seed]     {DEFAULT_ADMIN_PASSWORD}")
+            print("[Seed] 请立即登录后台修改密码；此密码只显示这一次。")
+            print("=" * 64)
     except Exception as e:
         db.rollback()
         print(f"[Seed] 创建管理员用户失败: {e}")

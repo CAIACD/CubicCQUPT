@@ -28,6 +28,7 @@ from app.services.media_service import (
     update_media_post, delete_media_post, add_attachment, delete_attachment
 )
 from app.services.message_service import list_messages, mark_message_read, delete_message
+from app.services.upload_service import media_exts, save_upload
 
 router = APIRouter()
 
@@ -242,37 +243,34 @@ async def admin_delete_media(
 
 @router.post("/media/upload")
 async def admin_upload_media(
-    file: UploadFile = File(...),
-    post_id: int | None = Query(None, description="关联的文章ID"),
-    file_type: str = Query("image", description="文件类型(image/video/panorama)"),
+    # 鉴权依赖前置：先验证管理员身份，再解析请求体
     admin: User = Depends(get_admin_user),
     db: Session = Depends(get_db),
+    post_id: int | None = Query(None, description="关联的文章ID"),
+    file_type: str = Query("image", description="文件类型(image/video/panorama)"),
+    file: UploadFile = File(..., description="媒体文件"),
 ):
     """管理员上传媒体文件"""
     # 校验文件类型
     if file_type not in ("image", "video", "panorama"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持的文件类型")
 
-    # 生成唯一文件名
-    ext = os.path.splitext(file.filename or "unknown")[1] if file.filename else ".bin"
-    unique_name = f"{uuid.uuid4().hex}{ext}"
-    save_path = os.path.join("uploads/media", unique_name)
+    # 如果指定了文章ID，先确认文章存在（避免存完文件才发现 404）
+    if post_id and not get_media_post(db, post_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="文章不存在")
 
-    # 保存文件
-    os.makedirs(os.path.dirname(save_path), exist_ok=True)
-    content = await file.read()
-    with open(save_path, "wb") as f:
-        f.write(content)
-
-    file_url = f"/uploads/media/{unique_name}"
-    file_size = len(content)
+    _name, file_url, file_size = await save_upload(
+        file,
+        "uploads/media",
+        allowed_exts=media_exts(file_type),
+        # 视频文件不做重编码
+        reencode_image=(file_type != "video"),
+        max_bytes=60 * 1024 * 1024 if file_type == "video" else 30 * 1024 * 1024,
+    )
 
     # 如果指定了文章ID，自动创建附件记录
     attachment = None
     if post_id:
-        post = get_media_post(db, post_id)
-        if not post:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="文章不存在")
         attachment = add_attachment(
             db=db,
             post_id=post_id,

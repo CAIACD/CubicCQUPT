@@ -8,6 +8,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models.message import Message
+from app.services.sanitize_service import clean_plain
 from app.schemas.message import MessageCreate
 
 
@@ -33,11 +34,11 @@ def list_messages(
 
 
 def create_message(db: Session, data: MessageCreate) -> Message:
-    """创建留言"""
+    """创建留言（公开接口，全部字段按纯文本处理，剥离任何 HTML）"""
     message = Message(
-        name=data.name,
+        name=clean_plain(data.name) or "",
         email=data.email,
-        content=data.content,
+        content=clean_plain(data.content) or "",
     )
     db.add(message)
     db.commit()

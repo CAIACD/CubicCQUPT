@@ -3,8 +3,12 @@
 # 注册路由、配置 CORS、挂载中间件
 # ============================================================
 
-from fastapi import FastAPI
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
@@ -18,10 +22,22 @@ from app.models import User, MediaPost, MediaAttachment, Message, AboutContent, 
 # 创建所有表（仅开发环境使用，生产推荐 Alembic 迁移）
 Base.metadata.create_all(bind=engine)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """应用生命周期 —— 启动时创建种子数据。
+
+    替代已废弃的 @app.on_event("startup")。
+    """
+    seed_all()
+    yield
+
+
 app = FastAPI(
     title="CubicCQUPT (方块重邮) API",
     description="Minecraft 服务器地图展示站后端 API",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # CORS 配置
@@ -40,16 +56,28 @@ app.add_middleware(
 )
 
 # 挂载静态文件目录（头像、媒体上传）
-import os
 os.makedirs("uploads/avatars", exist_ok=True)
 os.makedirs("uploads/media", exist_ok=True)
 os.makedirs("uploads/panorama", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
-# 应用启动时创建默认管理员
-@app.on_event("startup")
-async def on_startup():
-    seed_all()
+
+@app.middleware("http")
+async def reject_oversized_urlencoded(request: Request, call_next):
+    """缓解 Starlette urlencoded 表单 DoS（CVE-2026-54283）。
+
+    Starlette < 1.3.1 对 application/x-www-form-urlencoded 不执行
+    max_fields / max_part_size 限制，超大 urlencoded 请求体可耗尽内存。
+    本项目所有写接口都是 JSON，因此直接拒绝 urlencoded 请求体。
+    """
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("application/x-www-form-urlencoded"):
+        return JSONResponse(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            content={"detail": "不支持 application/x-www-form-urlencoded，请使用 application/json"},
+        )
+    return await call_next(request)
+
 
 # 注册路由
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["认证"])

@@ -17,12 +17,13 @@ services:
       - ./backend/.env
     environment:
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set (no default weak password)}
       - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@cubiccq.com}
     volumes:
       - backend_data:/app/data
       - backend_uploads:/app/uploads
-    command: sh -c "python -c \"from app.database import engine, Base; from app.models import *; Base.metadata.create_all(bind=engine); from app.seed import seed_all; seed_all()\" && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
+    # 种子数据由 FastAPI lifespan 负责，不再需要在这里串一条 python -c
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
     restart: unless-stopped
 
   frontend:
@@ -31,7 +32,7 @@ services:
       dockerfile: Dockerfile
     container_name: cubiccq-frontend
     ports:
-      - "80:80"
+      - "80:8080"
     depends_on:
       - backend
     restart: unless-stopped

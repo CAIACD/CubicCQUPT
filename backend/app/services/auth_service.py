@@ -4,7 +4,8 @@
 
 from datetime import datetime, timedelta, timezone
 
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError as JWTError
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
@@ -75,9 +76,24 @@ def authenticate_user(db: Session, req: LoginRequest) -> User:
 
 
 def decode_token(token: str) -> dict:
-    """解码 JWT Token，返回 payload"""
+    """解码 JWT Token，返回 payload
+
+    安全说明：
+    - 显式校验 SECRET_KEY 非空且足够长，拒绝「零长度 HMAC 密钥」导致的
+      JWT 伪造（cryptography 后端在空密钥下会接受任意签名）。
+    - 显式限定算法白名单，不接受 "none" 或与密钥类型不匹配的算法。
+    """
+    key = (settings.SECRET_KEY or "").strip()
+    if len(key) < 32:
+        raise ValueError("SECRET_KEY 未配置或过短，拒绝签发/校验 Token")
+
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = jwt.decode(
+            token,
+            key,
+            algorithms=[settings.ALGORITHM],
+            options={"require": ["exp", "sub"]},
+        )
         return payload
     except JWTError:
         raise ValueError("无效的 Token")

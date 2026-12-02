@@ -2,7 +2,7 @@
 # CubicCQUPT Backend — 认证路由
 # ============================================================
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -16,17 +16,21 @@ from app.services.auth_service import (
 )
 from app.dependencies.auth_deps import get_current_user
 from app.models.user import User
+from app.services.rate_limit_service import enforce, login_limiter, register_limiter
 
 router = APIRouter()
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-async def register(req: RegisterRequest, db: Session = Depends(get_db)):
+async def register(req: RegisterRequest, request: Request, db: Session = Depends(get_db)):
     """
     用户注册
+    - 限流：每 IP 每小时最多 5 个账号
     - 检查注册开关
     - 创建新用户并返回 JWT Token
     """
+    enforce(register_limiter, request, "register")
+
     # 检查注册功能是否启用
     reg_enabled = db.query(SiteConfig).filter(
         SiteConfig.key == "registration_enabled"
@@ -47,11 +51,14 @@ async def register(req: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(req: LoginRequest, db: Session = Depends(get_db)):
+async def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     """
     用户登录
+    - 限流：每 IP 每分钟最多 8 次尝试（防暴力破解）
     - 验证用户名和密码，返回 JWT Token
     """
+    enforce(login_limiter, request, "login")
+
     try:
         user = authenticate_user(db, req)
     except ValueError as e:

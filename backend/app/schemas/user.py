@@ -5,16 +5,23 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.password_policy import MIN_PASSWORD_LENGTH, validate_password_strength
 
 
 class UserCreate(BaseModel):
     """管理员创建用户请求"""
     username: str = Field(..., min_length=2, max_length=50, description="用户名")
     email: EmailStr = Field(..., description="邮箱")
-    password: str = Field(..., min_length=6, max_length=128, description="密码")
+    password: str = Field(..., min_length=MIN_PASSWORD_LENGTH, max_length=128, description="密码（至少 8 位）")
     role: str = Field("user", description="角色")
     is_active: bool = Field(True, description="是否激活")
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class UserOut(BaseModel):
@@ -47,3 +54,16 @@ class UserList(BaseModel):
     items: list[UserOut]
     page: int
     page_size: int
+
+
+class ChangePasswordRequest(BaseModel):
+    """修改密码请求（必须提供旧密码）"""
+    old_password: str = Field(..., min_length=1, description="当前密码")
+    new_password: str = Field(
+        ..., min_length=MIN_PASSWORD_LENGTH, max_length=128, description="新密码（至少 8 位）"
+    )
+
+    @field_validator("new_password")
+    @classmethod
+    def _check_password(cls, v: str) -> str:
+        return validate_password_strength(v)

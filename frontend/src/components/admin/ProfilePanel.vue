@@ -9,7 +9,7 @@ const authStore = useAuthStore()
 const emit = defineEmits<{ logout: [] }>()
 
 const pwdDialog = ref(false)
-const pwdForm = ref({ new_password: '', confirm_password: '' })
+const pwdForm = ref({ old_password: '', new_password: '', confirm_password: '' })
 
 const usernameDialog = ref(false)
 const usernameForm = ref({ username: authStore.user?.username || '' })
@@ -37,10 +37,16 @@ async function submitUsername() {
 }
 
 async function submitPwd() {
-  if (!pwdForm.value.new_password || pwdForm.value.new_password.length < 6) { ElMessage.warning('密码至少6位'); return }
+  if (!pwdForm.value.old_password) { ElMessage.warning('请输入当前密码'); return }
+  if (!pwdForm.value.new_password || pwdForm.value.new_password.length < 8) { ElMessage.warning('新密码至少8位'); return }
   if (pwdForm.value.new_password !== pwdForm.value.confirm_password) { ElMessage.warning('两次密码不一致'); return }
-  try { await userAPI.changePassword(pwdForm.value.new_password); ElMessage.success('已修改'); pwdDialog.value = false }
-  catch { ElMessage.error('修改失败') }
+  try {
+    await userAPI.changePassword(pwdForm.value.old_password, pwdForm.value.new_password)
+    ElMessage.success('已修改')
+    pwdDialog.value = false
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '修改失败')
+  }
 }
 </script>
 
@@ -98,6 +104,7 @@ async function submitPwd() {
     <el-dialog v-model="pwdDialog" width="400px" destroy-on-close class="clean-dialog">
       <template #header><span class="text-lg font-semibold text-gray-800">修改密码</span></template>
       <el-form :model="pwdForm" label-width="80px">
+        <el-form-item label="当前密码"><el-input v-model="pwdForm.old_password" type="password" show-password /></el-form-item>
         <el-form-item label="新密码"><el-input v-model="pwdForm.new_password" type="password" show-password /></el-form-item>
         <el-form-item label="确认密码"><el-input v-model="pwdForm.confirm_password" type="password" show-password /></el-form-item>
       </el-form>

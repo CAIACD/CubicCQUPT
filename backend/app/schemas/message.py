@@ -12,7 +12,7 @@ class MessageCreate(BaseModel):
     """留言创建请求"""
     name: str = Field(..., min_length=1, max_length=100, description="留言者名称")
     email: Optional[str] = Field(None, max_length=200, description="邮箱")
-    content: str = Field(..., min_length=1, description="留言内容")
+    content: str = Field(..., min_length=1, max_length=5000, description="留言内容")
 
 
 class MessageOut(BaseModel):

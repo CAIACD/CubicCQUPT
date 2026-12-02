@@ -1,24 +1,52 @@
+# ===== 依赖与构建产物 =====
 frontend/node_modules/
 frontend/dist/
-backend/data/
 backend/__pycache__/
 backend/app/__pycache__/
 backend/app/**/__pycache__/
-backend/uploads/avatars/*
-backend/uploads/media/*
-!backend/uploads/avatars/.gitkeep
-!backend/uploads/media/.gitkeep
 *.pyc
-.env
-*.db
-*.zip
-*.docx
 venv/
 .DS_Store
 
-# Large media files
+# ===== 运行时数据（绝不入库）=====
+backend/data/
+backend/uploads/avatars/*
+backend/uploads/media/*
 backend/uploads/panorama/*
+!backend/uploads/avatars/.gitkeep
+!backend/uploads/media/.gitkeep
 !backend/uploads/panorama/.gitkeep
 
-# User backup (moved to /tmp/Users_backup)
+# ===== 密钥与凭据 =====
+.env
+.env.*
+!*.env.example
+*.env
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+known_hosts
+
+# ===== 打包 / 备份（曾是 17MB deploy 快照被误提交的入口）=====
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+*.docx
+*backup*
+
+# ===== 本地调试产物 =====
+*.log
+npm-debug.log*
+.vite/
+
+# 用户备份目录
 Users/

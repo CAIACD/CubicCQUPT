@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models.media import FileType, MediaAttachment, MediaPost
 from app.schemas.media import MediaPostCreate, MediaPostUpdate
+from app.services.sanitize_service import clean_html
 
 
 def list_media_posts(
@@ -46,7 +47,7 @@ def create_media_post(db: Session, data: MediaPostCreate) -> MediaPost:
     """创建媒体文章"""
     post = MediaPost(
         title=data.title,
-        content=data.content,
+        content=clean_html(data.content) or "",
         cover_url=data.cover_url,
         is_published=data.is_published,
     )
@@ -64,6 +65,9 @@ def update_media_post(db: Session, post_id: int, data: MediaPostUpdate) -> Optio
 
     update_data = data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
+        # content 会被前端 v-html 渲染，必须白名单净化
+        if key == "content" and isinstance(value, str):
+            value = clean_html(value)
         setattr(post, key, value)
 
     db.commit()

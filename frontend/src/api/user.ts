@@ -17,8 +17,14 @@ export async function updateMe(data: UserUpdate): Promise<UserInfo> {
 }
 
 /** 修改密码 */
-export async function changePassword(newPassword: string): Promise<{ message: string }> {
-  return request.put('/user/password', { new_password: newPassword })
+export async function changePassword(
+  oldPassword: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return request.put('/user/password', {
+    old_password: oldPassword,
+    new_password: newPassword,
+  })
 }
 
 /** 上传头像 */

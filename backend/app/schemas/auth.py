@@ -2,14 +2,21 @@
 # CubicCQUPT Backend — 认证相关 Pydantic Schema
 # ============================================================
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.password_policy import MIN_PASSWORD_LENGTH, validate_password_strength
 
 
 class RegisterRequest(BaseModel):
     """注册请求"""
     username: str = Field(..., min_length=2, max_length=50, description="用户名")
     email: EmailStr = Field(..., description="邮箱")
-    password: str = Field(..., min_length=6, max_length=128, description="密码")
+    password: str = Field(..., min_length=MIN_PASSWORD_LENGTH, max_length=128, description="密码（至少 8 位）")
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class LoginRequest(BaseModel):

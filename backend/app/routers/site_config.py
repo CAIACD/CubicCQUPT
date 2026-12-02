@@ -13,6 +13,7 @@ from app.database import get_db
 from app.dependencies.auth_deps import get_admin_user
 from app.models.user import User
 from app.models.site_config import SiteConfig
+from app.services.upload_service import media_exts, save_upload
 
 router = APIRouter()
 
@@ -76,24 +77,19 @@ async def update_admin_config(
 
 @router.post("/admin/panorama")
 async def upload_panorama(
-    file: UploadFile = File(...),
+    # 鉴权依赖前置：先验证管理员身份，再解析请求体
     admin: User = Depends(get_admin_user),
     db: Session = Depends(get_db),
+    file: UploadFile = File(..., description="全景图，支持 jpg/png/webp"),
 ):
     """上传首页全景图"""
-    allowed = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
-    ext = os.path.splitext(file.filename or "unknown")[1].lower()
-    if ext not in allowed:
-        raise HTTPException(status_code=400, detail="不支持的文件格式")
+    _name, url, _size = await save_upload(
+        file,
+        "uploads/panorama",
+        allowed_exts=media_exts("panorama"),
+        prefix="pano_",
+        max_bytes=30 * 1024 * 1024,
+    )
 
-    name = f"pano_{uuid.uuid4().hex}{ext}"
-    path = os.path.join("uploads/panorama", name)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-
-    content = await file.read()
-    with open(path, "wb") as f:
-        f.write(content)
-
-    url = f"/uploads/panorama/{name}"
     _set_config(db, "home_panorama", url)
     return {"url": url}
